@@ -1,0 +1,173 @@
+name: Validate & Two-Tier Merge Community Mod PR
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+    paths:
+      - "mods/**/manifest.json"
+      - "scripts/build_index.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: registry-main
+  cancel-in-progress: false
+
+jobs:
+  validate-and-route:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout base branch (trusted CI scripts)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: base
+
+      - name: Checkout PR head (untrusted manifest data only)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: head
+
+      - name: Collect changed files safely
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json files -q '.files[].path' > changed_files.txt
+          cat changed_files.txt
+
+      - name: Run strict automated security, SHA-256 & ZIP validation
+        id: validate
+        continue-on-error: true
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          python3 base/scripts/validate_pr.py \
+            --repo-root head \
+            --base-dir base \
+            --pr-author "$PR_AUTHOR" \
+            --changed-files-file changed_files.txt \
+            --result-json validation_result.json
+
+      - name: Render PR review / validation comment
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          res = json.loads(Path("validation_result.json").read_text(encoding="utf-8"))
+          lines = []
+          if not res.get("ok"):
+              lines.append("### ❌ 自动安全校验未通过")
+              lines.append("")
+              lines.append("请根据以下错误修正 `mods/<mod-id>/manifest.json`（或将错误粘贴给你的 AI Agent 自动修复并重新推送）：")
+              lines.append("")
+              for err in res.get("errors", []):
+                  lines.append(f"- {err}")
+          else:
+              auto_merge = bool(res.get("autoMerge"))
+              if auto_merge:
+                  lines.append("### ✅ 更新校验通过 — 自动合并并刷新全局索引")
+                  lines.append("")
+                  lines.append("已核验作者所有权锁、同仓 GitHub Release 直链、512 MiB 体积上限、现场 SHA-256 与压缩包文件清单，机器人正在自动 Squash Merge 并重建 `index.json`。")
+              else:
+                  lines.append("### ✅ 首次上架校验通过 — 等待仓库维护者确认合并")
+                  lines.append("")
+                  lines.append("所有自动化安全校验均已通过（Schema、同仓 GitHub Release、512 MiB 上限、现场 SHA-256、安全路径与声明文件存在性）。")
+                  lines.append("出于社区安全考虑，**新模组首次上架需维护者人工复核后点击 Merge**；合并后同作者（`authorGithub` / `maintainers[]`）后续发布的版本更新将自动免审合并！")
+              lines.append("")
+              for m in res.get("mods", []):
+                  ver_str = (
+                      f"`v{m['previousVersion']}` → `v{m['version']}`"
+                      if m.get("previousVersion")
+                      else f"`v{m['version']}` (首次上架)"
+                  )
+                  builds = ", ".join(m.get("compatibleGameBuilds") or []) or "通用 (未限定)"
+                  size_mb = round((m.get("sizeBytes") or 0) / (1024 * 1024), 2)
+                  lines.extend([
+                      f"#### `{m['id']}` — {m['name']} ({ver_str})",
+                      f"- **作者**: `@{m.get('authorGithub', '')}` | **类型**: `{m.get('type', '')}` | **代理槽位**: `{m.get('proxySlot') or '无'}` | **兼容 Build**: `{builds}`",
+                      f"- **代码/发布仓**: {m.get('repoUrl', '')}",
+                      f"- **Release 压缩包**: {m.get('downloadUrl', '')} ({size_mb} MiB)",
+                      f"- **已核验 SHA-256**: `{m.get('sha256', '')}`",
+                  ])
+                  zs = m.get("zipSummary") or {}
+                  if zs:
+                      sample = ", ".join(f"`{f}`" for f in (zs.get("sampleFiles") or [])[:12])
+                      lines.append(
+                          f"- **ZIP 内容抽检**: 共 {zs.get('fileCount', 0)} 个文件 | 含 `bf1mod.json`: `{zs.get('hasBf1ModJson', False)}` | 前置条目: {sample}"
+                      )
+                  lines.append("")
+
+          Path("pr_comment.md").write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
+          PY
+
+      - name: Post validation report to PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file pr_comment.md
+
+      - name: Fail check if validation did not pass
+        if: steps.validate.outcome != 'success'
+        run: exit 1
+
+      - name: Mark new mod PR as ready-for-review (Tier 1 manual merge)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          AUTO_MERGE=$(python3 -c 'import json; print("true" if json.load(open("validation_result.json")).get("autoMerge") else "false")')
+          if [ "$AUTO_MERGE" != "true" ]; then
+            gh label create "ready-for-review" --repo "$GITHUB_REPOSITORY" --color "0E8A16" --description "Automated security & SHA-256 checks passed; awaiting maintainer merge" --force || true
+            gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --add-label "ready-for-review"
+            echo "New mod PR labeled ready-for-review; awaiting maintainer merge."
+          fi
+
+      - name: Auto-merge verified update PR & rebuild index.json (Tier 2)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          AUTO_MERGE=$(python3 -c 'import json; print("true" if json.load(open("validation_result.json")).get("autoMerge") else "false")')
+          if [ "$AUTO_MERGE" = "true" ]; then
+            gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash
+            cd base
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+            python3 scripts/build_index.py --repo-root .
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            if ! git diff --quiet index.json; then
+              git add index.json
+              git commit -m "chore(index): rebuild community registry index.json"
+              git push origin main
+            fi
+          fi
+
+  rebuild-index:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild index.json
+        run: python3 scripts/build_index.py --repo-root .
+      - name: Commit updated index.json if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet index.json; then
+            git add index.json
+            git commit -m "chore(index): rebuild community registry index.json"
+            git push
+          fi

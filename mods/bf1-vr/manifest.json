@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "gameId": "bf1",
+  "id": "bf1-vr",
+  "name": "Battlefield 1 VR Mod",
+  "summary": "原生双目 OpenXR 6DoF 沉浸式 VR 模组（零代码补丁 Shadow VTable 架构）",
+  "description": "基于 Frostbite 3 Build 3779779 打造的零侵入 VR 模组：完整支持双目独立立体渲染、主副手真 6DoF 武器追踪、原生光学瞄具后坐力、脚架盒体探测、左腕实时小地图与原版 UI 无文字 VR 按钮替换。",
+  "version": "0.0.5-beta4",
+  "author": "WeeklyTeen",
+  "authorGithub": "WeeklyTeen",
+  "maintainers": ["WeeklyTeen"],
+  "repoUrl": "https://github.com/WeeklyTeen/Battlefield1-VR",
+  "category": "vr",
+  "tags": ["vr", "openxr", "6dof", "official"],
+  "type": "proxy_dll",
+  "requiresLegacyBuild3779779": true,
+  "compatibleGameBuilds": ["3779779"],
+  "proxySlot": "dxgi.dll",
+  "entry": "dxgi.dll",
+  "loadPriority": 10,
+  "conflicts": ["reshade-dxgi"],
+  "dependencies": [],
+  "files": [
+    { "src": "dxgi.dll", "dest": "dxgi.dll", "preserveUserFile": false },
+    { "src": "bf1vr.ini", "dest": "bf1vr.ini", "preserveUserFile": true }
+  ],
+  "launchProfiles": [
+    {
+      "id": "vr-sandbox",
+      "name": "BF1 VR 隔离沙盒启动",
+      "description": "在独立沙盒目录内启动 bf1.exe（自动强制 DX11，零污染原版联机目录）",
+      "executable": "bf1.exe",
+      "useSandbox": true,
+      "args": [],
+      "kind": "standard_sandbox"
+    }
+  ],
+  "config": {
+    "format": "ini",
+    "path": "bf1vr.ini",
+    "customPanel": null,
+    "schema": [
+      {
+        "group": "运行时与渲染",
+        "fields": [
+          {
+            "key": "openxrRuntime",
+            "label": "OpenXR 运行时",
+            "type": "select",
+            "default": "auto",
+            "options": [
+              { "value": "auto", "label": "自动识别" },
+              { "value": "vdxr", "label": "Virtual Desktop (VDXR)" },
+              { "value": "steamvr", "label": "SteamVR" },
+              { "value": "oculus", "label": "Meta Quest Link" },
+              { "value": "pico", "label": "PICO Connect" }
+            ],
+            "description": "选择首选 OpenXR 运行时"
+          },
+          {
+            "key": "resolutionScale",
+            "label": "渲染分辨率倍率",
+            "type": "range",
+            "default": 1.0,
+            "min": 0.5,
+            "max": 2.0,
+            "step": 0.05,
+            "unit": "x"
+          }
+        ]
+      },
+      {
+        "group": "视角与操控手感",
+        "fields": [
+          {
+            "key": "snapTurnDegrees",
+            "label": "视角快转角度",
+            "type": "select",
+            "default": "45",
+            "options": [
+              { "value": "30", "label": "30°" },
+              { "value": "45", "label": "45°" },
+              { "value": "60", "label": "60°" },
+              { "value": "90", "label": "90°" }
+            ]
+          },
+          {
+            "key": "turretStickSensitivity",
+            "label": "炮塔摇杆灵敏度",
+            "type": "range",
+            "default": 1.0,
+            "min": 0.5,
+            "max": 2.5,
+            "step": 0.05,
+            "unit": ""
+          },
+          {
+            "key": "tripod_aim_sensitivity",
+            "label": "支架武器灵敏度",
+            "type": "range",
+            "default": 1.0,
+            "min": 0.25,
+            "max": 4.0,
+            "step": 0.05,
+            "unit": ""
+          },
+          {
+            "key": "oneHandedWeightDamping",
+            "label": "单手持枪惯性阻尼",
+            "type": "range",
+            "default": 1.0,
+            "min": 0.0,
+            "max": 2.0,
+            "step": 0.05,
+            "unit": ""
+          },
+          {
+            "key": "weaponAimPitchOffsetDeg",
+            "label": "枪口自然俯仰微调",
+            "type": "range",
+            "default": 0.0,
+            "min": -30.0,
+            "max": 30.0,
+            "step": 0.5,
+            "unit": "°"
+          },
+          {
+            "key": "quickGrenadeAimMode",
+            "label": "快速扔雷方向模式",
+            "type": "select",
+            "default": "hmd",
+            "options": [
+              { "value": "hmd", "label": "视角方向（默认）" },
+              { "value": "hand_pull", "label": "手部拉出方向（胸口起点）" }
+            ],
+            "description": "控制胸口拉雷的投掷方向与投掷起点（支持游戏内热重载）"
+          },
+          {
+            "key": "chestGrenadePullDistanceMeters",
+            "label": "胸口拉雷触发距离",
+            "type": "range",
+            "default": 0.22,
+            "min": 0.1,
+            "max": 0.45,
+            "step": 0.01,
+            "unit": " m"
+          },
+          {
+            "key": "chestGrenadePullMinSpeedMps",
+            "label": "胸口拉雷最小速度阈值",
+            "type": "range",
+            "default": 0.85,
+            "min": 0.0,
+            "max": 3.0,
+            "step": 0.05,
+            "unit": " m/s"
+          }
+        ]
+      },
+      {
+        "group": "HUD 画布与视野",
+        "fields": [
+          {
+            "key": "hudCanvasWidthFraction",
+            "label": "HUD 画布宽度占比",
+            "type": "range",
+            "default": 0.55,
+            "min": 0.35,
+            "max": 1.0,
+            "step": 0.01,
+            "unit": ""
+          },
+          {
+            "key": "hudCanvasHeightFraction",
+            "label": "HUD 画布高度占比",
+            "type": "range",
+            "default": 0.5,
+            "min": 0.35,
+            "max": 1.0,
+            "step": 0.01,
+            "unit": ""
+          },
+          {
+            "key": "hudCanvasDepthMeters",
+            "label": "3D HUD 距离",
+            "type": "range",
+            "default": 1.8,
+            "min": 1.0,
+            "max": 3.5,
+            "step": 0.05,
+            "unit": " m"
+          },
+          {
+            "key": "bayonetChargeFovScale",
+            "label": "刺刀冲锋视野拉伸",
+            "type": "range",
+            "default": 1.12,
+            "min": 1.0,
+            "max": 1.25,
+            "step": 0.01,
+            "unit": "x"
+          }
+        ]
+      },
+      {
+        "group": "界面与舒适度开关",
+        "fields": [
+          {
+            "key": "immersiveMode",
+            "label": "沉浸模式（隐藏全部 UI）",
+            "type": "bool",
+            "default": false,
+            "description": "战斗中关闭所有原生 HUD 与 3D 准星，按住 X 键临时恢复"
+          },
+          {
+            "key": "showVanillaBottomRightHud",
+            "label": "显示原版右下角血弹栏",
+            "type": "bool",
+            "default": false,
+            "description": "保留原版血量与装备栏"
+          },
+          {
+            "key": "enableDynamic3DReticle",
+            "label": "3D 动态准星",
+            "type": "bool",
+            "default": true,
+            "description": "在世界空间投射随扩散与后坐力变化的准星"
+          },
+          {
+            "key": "enableHitMarkers",
+            "label": "3D 命中与击杀反馈",
+            "type": "bool",
+            "default": true,
+            "description": "显示命中、爆头与击杀动效"
+          },
+          {
+            "key": "enableComfortVignette",
+            "label": "过场与阵亡防晕暗角",
+            "type": "bool",
+            "default": true,
+            "description": "切换过场或阵亡镜头时柔化边缘视野"
+          }
+        ]
+      }
+    ]
+  },
+  "download": {
+    "url": "https://github.com/WeeklyTeen/Battlefield1-VR/releases/download/v0.0.5-beta4/Battlefield1-VR-Mod-v0.0.5-beta4-win64.zip",
+    "sha256": "DBD0063F2FC038774B1A0605802E2EFACCDE5A9F67AF76C56367F6ADCAAAD952",
+    "sizeBytes": 226493277
+  },
+  "verifiedOfficial": true
+}

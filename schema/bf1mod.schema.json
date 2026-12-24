@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/WeeklyTeen/BF-Community-Registry/main/schema/bf1mod.schema.json",
+  "title": "BF Community Launcher Mod Manifest (bf1mod.json v1)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "gameId",
+    "id",
+    "name",
+    "summary",
+    "version",
+    "author",
+    "authorGithub",
+    "repoUrl",
+    "category",
+    "type"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "gameId": { "type": "string", "enum": ["bf1", "bfv", "bf4", "bf2042"] },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,47}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "description": { "type": ["string", "null"], "maxLength": 4000 },
+    "version": { "type": "string", "minLength": 1, "maxLength": 48 },
+    "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "authorGithub": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,39}$" },
+    "maintainers": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,39}$" }
+    },
+    "repoUrl": { "type": "string", "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/?$" },
+    "category": { "type": "string", "enum": ["vr", "ai", "visual", "gameplay", "utility"] },
+    "tags": {
+      "type": "array",
+      "maxItems": 12,
+      "items": { "type": "string", "minLength": 1, "maxLength": 32 }
+    },
+    "type": { "type": "string", "enum": ["plugin_dll", "proxy_dll", "bundle", "frosty_fbmod"] },
+    "requiresLegacyBuild3779779": { "type": "boolean" },
+    "compatibleGameBuilds": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 32 }
+    },
+    "proxySlot": { "type": ["string", "null"] },
+    "entry": { "type": ["string", "null"] },
+    "loadPriority": { "type": "integer", "minimum": -1000, "maximum": 10000 },
+    "conflicts": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "dependencies": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "provides": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,47}$" }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["src", "dest"],
+        "properties": {
+          "src": { "type": "string", "minLength": 1 },
+          "dest": { "type": "string", "minLength": 1 },
+          "preserveUserFile": { "type": "boolean" }
+        }
+      }
+    },
+    "managedDirs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "runtimeFiles": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "launchProfiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,47}$" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "description": { "type": "string", "maxLength": 300 },
+          "executable": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "useSandbox": { "type": "boolean" },
+          "args": { "type": "array", "items": { "type": "string" } },
+          "kind": { "type": "string", "enum": ["standard_sandbox", "offline_mp", "custom_exe"] }
+        }
+      }
+    },
+    "config": {
+      "type": ["object", "null"],
+      "properties": {
+        "format": { "type": "string", "enum": ["ini", "json"] },
+        "path": { "type": "string", "minLength": 1 },
+        "customPanel": { "type": ["string", "null"] },
+        "boolStyle": { "type": ["string", "null"], "enum": ["true_false", "01", null] },
+        "schema": { "type": "array" }
+      }
+    },
+    "download": {
+      "type": ["object", "null"],
+      "required": ["url", "sha256", "sizeBytes"],
+      "properties": {
+        "url": { "type": "string", "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases/download/.+\\.zip$" },
+        "sha256": { "type": "string", "pattern": "^[A-F0-9]{64}$" },
+        "sizeBytes": { "type": "integer", "minimum": 1, "maximum": 536870912 }
+      }
+    },
+    "verifiedOfficial": { "type": "boolean" }
+  }
+}
