@@ -4,8 +4,8 @@
   "id": "bf1-vr",
   "name": "Battlefield 1 VR Mod",
   "summary": "原生双目 OpenXR 6DoF 沉浸式 VR 模组（零代码补丁 Shadow VTable 架构）",
-  "description": "基于 Frostbite 3 Build 3779779 打造的零侵入 VR 模组：完整支持双目独立立体渲染、主副手真 6DoF 武器追踪、原生光学瞄具后坐力、脚架盒体探测、左腕实时小地图与原版 UI 无文字 VR 按钮替换。",
-  "version": "0.0.5-beta4",
+  "description": "双版本自适应零侵入 VR 模组（原生兼容 Build 3779779 与 Build 5161504）：完整支持双目独立立体渲染、主副手真 6DoF 武器追踪、原生光学瞄具后坐力、脚架盒体探测、左腕实时小地图与原版 UI 无文字 VR 按钮替换。",
+  "version": "0.0.6-beta1",
   "author": "WeeklyTeen",
   "authorGithub": "WeeklyTeen",
   "maintainers": ["WeeklyTeen"],
@@ -13,8 +13,8 @@
   "category": "vr",
   "tags": ["vr", "openxr", "6dof", "official"],
   "type": "proxy_dll",
-  "requiresLegacyBuild3779779": true,
-  "compatibleGameBuilds": ["3779779"],
+  "requiresLegacyBuild3779779": false,
+  "compatibleGameBuilds": ["3779779", "5161504"],
   "proxySlot": "dxgi.dll",
   "entry": "dxgi.dll",
   "loadPriority": 10,
@@ -24,6 +24,7 @@
     { "src": "dxgi.dll", "dest": "dxgi.dll", "preserveUserFile": false },
     { "src": "bf1vr.ini", "dest": "bf1vr.ini", "preserveUserFile": true }
   ],
+  "runtimeFiles": ["dxgi_proxy.log"],
   "launchProfiles": [
     {
       "id": "vr-sandbox",
@@ -32,7 +33,8 @@
       "executable": "bf1.exe",
       "useSandbox": true,
       "args": [],
-      "kind": "standard_sandbox"
+      "kind": "standard_sandbox",
+      "targetGameBuilds": ["3779779"]
     }
   ],
   "config": {
@@ -245,9 +247,9 @@
     ]
   },
   "download": {
-    "url": "https://github.com/WeeklyTeen/Battlefield1-VR/releases/download/v0.0.5-beta4/Battlefield1-VR-Mod-v0.0.5-beta4-win64.zip",
-    "sha256": "DBD0063F2FC038774B1A0605802E2EFACCDE5A9F67AF76C56367F6ADCAAAD952",
-    "sizeBytes": 226493277
+    "url": "https://github.com/WeeklyTeen/Battlefield1-VR/releases/download/v0.0.6-beta1/Battlefield1-VR-Mod-v0.0.6-beta1-win64.zip",
+    "sha256": "457217C50390B94202ABB31A5CF0595ABBFA59E6FF6A98BE41F22DB6FE2C29B7",
+    "sizeBytes": 871785
   },
   "verifiedOfficial": true
 }

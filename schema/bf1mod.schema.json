@@ -43,6 +43,21 @@
       "type": "array",
       "items": { "type": "string", "minLength": 1, "maxLength": 32 }
     },
+    "requiredExecutables": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+      "description": "Optional explicit executable filenames required by this mod; auto-inferred when all launchProfiles target custom non-bf1.exe executables."
+    },
+    "supportsHeadlessServer": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this mod can run under headless -server launch profiles."
+    },
+    "incompatibleLaunchKinds": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "description": "Optional launch profile kinds incompatible with this mod."
+    },
     "proxySlot": { "type": ["string", "null"] },
     "entry": { "type": ["string", "null"] },
     "loadPriority": { "type": "integer", "minimum": -1000, "maximum": 10000 },
@@ -84,7 +99,22 @@
           "executable": { "type": "string", "minLength": 1, "maxLength": 120 },
           "useSandbox": { "type": "boolean" },
           "args": { "type": "array", "items": { "type": "string" } },
-          "kind": { "type": "string", "enum": ["standard_sandbox", "offline_mp", "custom_exe"] }
+          "kind": { "type": "string", "enum": ["standard_sandbox", "offline_mp", "custom_exe"] },
+          "targetGameBuilds": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "description": "Optional explicit game build IDs targeted by this launch profile; inherits the mod's compatibleGameBuilds when omitted."
+          },
+          "excludedCategories": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "description": "Optional mod categories excluded by this launch profile."
+          },
+          "excludedMods": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1, "maxLength": 48 },
+            "description": "Optional explicit mod IDs excluded by this launch profile."
+          }
         }
       }
     },
